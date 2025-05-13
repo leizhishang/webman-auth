@@ -40,6 +40,18 @@ composer require leizhishang/webman-auth
          'model'=> app\model\Admin::class //管理员表模型
      ]
 ];
+
+
+```
+
+```
+修改了配置文件,新增是否开启session文件存储和回旋时间
+'jwt' => [
+     //是否开启session
+     'session' => false,
+     //回旋时间
+     'leeway' => 0,
+]
 ```
 # 使用方法
 
@@ -149,7 +161,7 @@ Auth::accessTime(3600)->refresh();
     // 在使用过程中我们通常一个接口允许多端使用的情况 那么默认设置是不限制使用端口的 
     // 可当你想允许比如web端同一账号只允许存在三个终端在线或同一账号APP只允许一个终端使用
     // 默认为web终端 传参client_type=web或你其它的终端client_type=ios
-    //config/plugin/shopwwi/auth/app.php设置
+    //config/plugin/Leizhishang/auth/app.php设置
     'guard' => [
          'user' => [ // 普通用户
              'key' => 'id', //主键

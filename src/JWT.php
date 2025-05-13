@@ -1,17 +1,4 @@
 <?php
-/**
- *-------------------------------------------------------------------------s*
- *
- *-------------------------------------------------------------------------h*
- * @copyright  Copyright (c) 2015-2099 Shopwwi Inc. (http://www.shopwwi.com)
- *-------------------------------------------------------------------------o*
- * @license    http://www.shopwwi.com        s h o p w w i . c o m
- *-------------------------------------------------------------------------p*
- * @link       http://www.shopwwi.com 
- *-------------------------------------------------------------------------w*
- * @since      shopwwi
- *-------------------------------------------------------------------------w*
- */
 
 
 namespace Leizhishang\WebmanAuth;
@@ -41,7 +28,9 @@ class JWT
     protected $guard = 'user';
     protected $config = [];
     protected $redis = false;
+    protected $session = false;
     protected $redis_prefix = '';
+    protected $leeway_time = 0;
 
     /**
      * 构造方法
@@ -58,6 +47,13 @@ class JWT
 
             $this->redis = true;
             $this->redis_prefix = $_config['redis_prefix'] ?? '';
+        }
+        if ($_config['session']) {
+            $this->session = true;
+        }
+        $this->leeway_time = 0;
+        if($_config['leeway']){
+            $this->leeway_time = $_config['leeway'];
         }
 
     }
@@ -96,18 +92,16 @@ class JWT
         //redis 开启
         if ($this->redis) {
             $this->setRedis($extend[$idKey], $accessToken, $refreshToken, $exp, $refreshExp);
-            //存储session
-            session()->set("token_{$this->guard}", $accessToken);
-        } else {
-            //存储session
+        }
+        if($this->session){//开启则存储session
             session()->set("token_{$this->guard}", $accessToken);
         }
         return json_decode(json_encode([
-            'token_type' => 'Bearer',
-            'expires_in' => $exp,
+            'token_type'         => 'Bearer',
+            'expires_in'         => $exp,
             'refresh_expires_in' => $refreshExp,
-            'access_token' => $accessToken,
-            'refresh_token' => $refreshToken,
+            'access_token'       => $accessToken,
+            'refresh_token'      => $refreshToken,
         ]));
     }
 
@@ -145,7 +139,10 @@ class JWT
         if (!empty($token) && Str::startsWith($token, 'Bearer ')) {
             $token = Str::substr($token, 7);
         }
-        $token = $token ?? session("token_{$this->guard}", null);
+        if($this->session){
+            $token = $token ?? session("token_{$this->guard}", null);
+        }
+
         if (empty($token)) {
             $token = null;
             $fail = new JwtTokenException('尝试获取的Authorization信息不存在');
@@ -177,7 +174,7 @@ class JWT
     public function verifyToken(string $token, int $tokenType): ?object
     {
         $secretKey = self::ACCESS == $tokenType ? $this->getPublicKey($this->config['algorithms']) : $this->getPublicKey($this->config['algorithms'], self::REFRESH);
-        jwtMan::$leeway = 60;
+        jwtMan::$leeway = $this->leeway_time;
         try {
             // v5.5.1 return (array) JWT::decode($token, $secretKey, [$this->config['algorithms']]);
             $tokenPayload = jwtMan::decode($token, new Key($secretKey, $this->config['algorithms']));
@@ -245,11 +242,11 @@ class JWT
     public function payload(array $extend, int $access_exp = 0, int $refresh_exp = 0): array
     {
         $basePayload = [
-            'iss' => $this->config['iss'],
-            'iat' => time(),
-            'exp' => time() + $access_exp,
+            'iss'    => $this->config['iss'],
+            'iat'    => time(),
+            'exp'    => time() + $access_exp,
             'extend' => $extend,
-            'guard' => $this->guard
+            'guard'  => $this->guard
         ];
         $resPayLoad['accessPayload'] = $basePayload;
         $basePayload['exp'] = time() + $refresh_exp;
@@ -334,8 +331,9 @@ class JWT
             }
 
         }
-        //清理session数据
-        session()->forget("token_{$this->guard}");
+        if($this->session){ //清理session数据
+            session()->forget("token_{$this->guard}");
+        }
     }
 
     /**
@@ -351,13 +349,13 @@ class JWT
         $list = Redis::hGet("{$this->redis_prefix}token_{$this->guard}", $id);
         $clientType = strtolower(request()->input('client_type', 'web'));
         $defaultList = [
-            'accessToken' => $accessToken,
+            'accessToken'  => $accessToken,
             'refreshToken' => $refreshToken,
-            'clientType' => $clientType,
-            'accessExp' => $accessExp,
-            'refreshExp' => $refreshExp,
-            'refreshTime' => time(),
-            'accessTime' => time(),
+            'clientType'   => $clientType,
+            'accessExp'    => $accessExp,
+            'refreshExp'   => $refreshExp,
+            'refreshTime'  => time(),
+            'accessTime'   => time(),
         ];
         if ($list != null) {
             $tokenList = unserialize($list);

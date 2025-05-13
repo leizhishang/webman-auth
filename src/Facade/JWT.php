@@ -5,7 +5,7 @@ namespace Leizhishang\WebmanAuth\Facade;
 
 /**
  * Class Auth
- * @package Shopwwi\WebmanAuth\Facade
+ * @package Leizhishang\WebmanAuth\Facade
  * @see \Leizhishang\WebmanAuth\JWT
  * @mixin \Leizhishang\WebmanAuth\JWT
  * @method make(array $extend,int $access_exp = 0,int $refresh_exp = 0) static 生成令牌

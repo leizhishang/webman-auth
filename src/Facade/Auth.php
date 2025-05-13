@@ -5,7 +5,7 @@ namespace Leizhishang\WebmanAuth\Facade;
 
 /**
  * Class Auth
- * @package Shopwwi\WebmanAuth\Facade
+ * @package Leizhishang\WebmanAuth\Facade
  * @see \Leizhishang\WebmanAuth\Auth
  * @mixin \Leizhishang\WebmanAuth\Auth
  * @method guard(string $name) static 设置用户角色
