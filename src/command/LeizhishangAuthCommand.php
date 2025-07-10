@@ -31,19 +31,37 @@ class LeizhishangAuthCommand extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $name = $input->getArgument('name');
-        $output->writeln('生成jwtKey 开始');
+        $output->writeln('生成jwtKey开始');
         $key = Str::random(64);
-        file_put_contents(base_path()."/config/plugin/leizhishang/auth/app.php", str_replace(
-            "'access_secret_key' => '".config('plugin.leizhishang.auth.app.jwt.access_secret_key')."'",
-            "'access_secret_key' => '".$key."'",
-            file_get_contents(base_path()."/config/plugin/leizhishang/auth/app.php")
-        ));
-        file_put_contents(base_path()."/config/plugin/leizhishang/auth/app.php", str_replace(
-            "'refresh_secret_key' => '".config('plugin.leizhishang.auth.app.jwt.refresh_secret_key')."'",
-            "'refresh_secret_key' => '".$key."'",
-            file_get_contents(base_path()."/config/plugin/leizhishang/auth/app.php")
-        ));
-        $output->writeln('生成jwtKey 结束'.$key);
+
+        if ($name == 'show') {
+            $output->writeln(config('plugin.leizhishang.auth.app.jwt.access_secret_key'));
+            return self::SUCCESS;
+        }
+
+        if (file_exists($path = base_path('.env')) === false) {//不存在env文件只是查看key
+            $output->writeln('生成jwtKey结束' . $key);
+            return self::SUCCESS;
+        }
+
+        if (Str::contains(file_get_contents($path), 'JWT_ACCESS_KEY') === false) {//不存在这个key就加入新的
+            file_put_contents($path, PHP_EOL . "JWT_ACCESS_KEY=$key" . PHP_EOL, FILE_APPEND);
+        } else {
+            file_put_contents($path, str_replace(
+                'JWT_ACCESS_KEY=' . config('plugin.leizhishang.auth.app.jwt.access_secret_key'),
+                'JWT_ACCESS_KEY=' . $key, file_get_contents($path)
+            ));
+        }
+
+        if (Str::contains(file_get_contents($path), 'JWT_REFRESH_KEY') === false) {//不存在这个key就加入新的
+            file_put_contents($path, PHP_EOL . "JWT_REFRESH_KEY=$key" . PHP_EOL, FILE_APPEND);
+        } else {
+            file_put_contents($path, str_replace(
+                'JWT_REFRESH_KEY=' . config('plugin.leizhishang.auth.app.jwt.refresh_secret_key'),
+                'JWT_REFRESH_KEY=' . $key, file_get_contents($path)
+            ));
+        }
+        $output->writeln('生成jwtKey结束' . $key);
         return self::SUCCESS;
     }
 
